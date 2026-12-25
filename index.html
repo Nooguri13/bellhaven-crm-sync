@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Bellhaven ownership review</title>
+<style>
+body{font:15px/1.5 system-ui,sans-serif;color:#1d2521;background:#f4f5f3;margin:0}
+main{max-width:920px;margin:auto;padding:28px 20px 80px}
+h1{font-size:22px;margin:0}.bar{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.muted{color:#5d6862;font-size:13.5px}nav{display:flex;gap:18px;margin:20px 0;border-bottom:1px solid #d5dad6}
+nav a{padding:8px 0;color:#5d6862;text-decoration:none}nav a.on{color:#1d2521;font-weight:600;box-shadow:0 2px #235c48}
+.flash{background:#fff6d9;padding:10px 14px;border-radius:6px;margin:12px 0}
+article{background:#fff;border:1px solid #dde1de;border-radius:8px;padding:18px 20px;margin:14px 0}
+h2{font-size:17px;margin:0 0 2px}table{border-collapse:collapse;width:100%;margin:10px 0}
+td,th{text-align:left;padding:5px 12px 5px 0;border-bottom:1px solid #edf0ee;vertical-align:top;font-size:14px;overflow-wrap:anywhere}
+th{color:#5d6862;font-weight:500;white-space:nowrap;width:190px}.old{color:#9a3328}.new{color:#1c6146;font-weight:600}
+ul{margin:8px 0;padding-left:20px;font-size:14px}.err{color:#9a3328}
+button{font:inherit;padding:7px 16px;border-radius:6px;border:1px solid #b9c1bc;background:#fff;cursor:pointer}
+button.go{background:#235c48;border-color:#235c48;color:#fff}input[type=text]{font:inherit;padding:6px 10px;border:1px solid #b9c1bc;border-radius:6px;flex:1;min-width:160px}
+form.act{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+</style><main>
+<div class="bar"><div><h1>Bellhaven ownership review</h1>
+<div class="muted">{% if run %}Last run {{run.at}}: {{run.matched_no_change}} locations already correct, {{run.new}} new proposals, {{run.already_decided}} already decided{% else %}Pipeline has not run yet{% endif %}</div></div>
+<form method="post" action="/run"><input type="hidden" name="csrf" value="{{session.csrf}}"><button>Run pipeline</button></form></div>
+{% for m in get_flashed_messages() %}<div class="flash">{{m}}</div>{% endfor %}
+<nav>{% for t in tabs %}<a href="/?tab={{t}}" class="{{'on' if t==tab}}">{{t|capitalize}} {{counts[t]}}</a>{% endfor %}</nav>
+{% for r in rows %}{% set b=r.body %}<article id="{{r.key}}">
+<h2>{{r.title}}</h2><div class="muted">{{r.confidence|capitalize}} confidence{% if b.location %} · <a href="{{b.location.url}}" target="_blank">website page</a>{% endif %}{% if r.reason %} · Reason: {{r.reason}}{% endif %}{% if r.new_account_id %} · New account {{r.new_account_id}}{% endif %}</div>
+{% for o in b.ops %}<table>
+{% if o.op=='create' %}<tr><th colspan="3">Create new account</th></tr>{% for k,v in o.fields.items() %}<tr><th>{{k}}</th><td></td><td class="new">{{'Bellhaven Senior Living (Parent Account)' if k=='parent_id' else v}}</td></tr>{% endfor %}
+{% else %}<tr><th colspan="3">Update {{o.account_name}} ({{o.account_id}})</th></tr>{% for k,v in o.changes.items() %}<tr><th>{{k}}</th><td class="old">{{(o.parent_name if k=='parent_id' else o.expect[k]) or 'blank'}}</td><td class="new">{{'Bellhaven Senior Living (Parent Account)' if k=='parent_id' else 'id of the new account' if v in ('$NEW','$DEP') else v}}</td></tr>{% endfor %}{% endif %}
+</table>{% endfor %}
+<ul>{% for e in b.evidence %}<li>{{e}}</li>{% endfor %}</ul>
+{% if b.depends_on and by_key.get(b.depends_on) and by_key[b.depends_on].status!='approved' %}<div class="muted">Approve first: {{by_key[b.depends_on].title}}</div>{% endif %}
+{% if r.error %}<div class="err">Last attempt: {{r.error}}</div>{% endif %}
+{% if tab=='pending' %}<form class="act" method="post" action="/decide/{{r.key}}"><input type="hidden" name="csrf" value="{{session.csrf}}">
+<button class="go" name="action" value="approve">Approve and write</button><input type="text" name="reason" placeholder="Reason (if rejecting)"><button name="action" value="reject">Reject</button></form>{% endif %}
+</article>{% else %}<p class="muted">Nothing here.</p>{% endfor %}
+</main></html>

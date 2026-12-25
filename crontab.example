@@ -1,0 +1,2 @@
+# Every day at 6:15 AM server time. Only queues proposals; it never writes to the CRM.
+15 6 * * * cd /path/to/bellhaven-crm-sync && .venv/bin/python pipeline.py >> pipeline.log 2>&1
